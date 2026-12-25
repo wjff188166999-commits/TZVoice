@@ -1,0 +1,33 @@
+workflows:
+  ios-unsigned:
+    name: TZVoice unsigned ipa
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate Xcode project
+        script: xcodegen generate
+      - name: Build unsigned app
+        script: |
+          set -o pipefail
+          xcodebuild \
+            -project TZVoice.xcodeproj \
+            -scheme TZVoice \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tail -n 80
+      - name: Package unsigned IPA
+        script: |
+          rm -rf Payload TZVoice-unsigned.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/TZVoice.app Payload/
+          zip -r TZVoice-unsigned.ipa Payload
+          ls -lh TZVoice-unsigned.ipa
+    artifacts:
+      - TZVoice-unsigned.ipa
